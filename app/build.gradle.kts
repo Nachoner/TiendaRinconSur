@@ -1,6 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Claves de la firma: se leen de keystore.properties
+val keystoreProps = Properties().apply {
+    val archivo = rootProject.file("keystore.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
 
 android {
@@ -19,10 +27,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Firma del APK release con el .jks del proyecto (paso c)
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file(
+                keystoreProps.getProperty("storeFile", "keystore/rinconsur-release.jks")
+            )
+            storePassword = keystoreProps.getProperty("storePassword")
+            keyAlias = keystoreProps.getProperty("keyAlias")
+            keyPassword = keystoreProps.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            // Firma con el .jks (paso d)
+            signingConfig = signingConfigs.getByName("release")
             optimization {
-                enable = true
+                enable = false   // R8 rompía OkHttp (IllegalAccessError en kotlin.text)
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
@@ -33,6 +55,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true   // (paso e)
     }
 }
 
