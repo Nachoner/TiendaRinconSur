@@ -1,5 +1,6 @@
 package com.example.rinconsur.repository.remote
 
+import com.example.rinconsur.BuildConfig
 import com.example.rinconsur.repository.remote.api.EntradasApi
 import com.example.rinconsur.repository.remote.api.RegistrosApi
 import com.example.rinconsur.repository.remote.api.TurnosApi
@@ -15,10 +16,12 @@ object ApiClient {
 
     private val okHttp: OkHttpClient by lazy {
         // Muestra cada petición y respuesta en Logcat (filtro: okhttp).
-        // Cambiar a Level.NONE antes de generar el APK final.
+        // Log solo en debug: el APK release no muestra las peticiones (ni las claves)
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
-        }
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+            else HttpLoggingInterceptor.Level.NONE
+        }   // ← esta llave era la que faltaba
+
         OkHttpClient.Builder()
             .addInterceptor(logging)
             .connectTimeout(30, TimeUnit.SECONDS)
